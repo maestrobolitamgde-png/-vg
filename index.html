@@ -1,0 +1,162 @@
+<html lang="ru"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VG auto service</title>
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#111;color:white}
+header{background:#000;padding:20px;text-align:center;font-size:28px;font-weight:bold;position:relative}
+.download-link{position:absolute;top:15px;right:15px;background:#00b894;padding:10px 15px;border-radius:10px;color:white;text-decoration:none}
+.container{max-width:500px;margin:auto;padding:20px}
+.card{background:#1d1d1d;padding:20px;border-radius:15px;margin-bottom:20px}
+input,select,button{width:100%;padding:12px;margin-top:10px;border:none;border-radius:10px;font-size:16px;box-sizing:border-box}
+button{background:#00b894;color:white;font-weight:bold}
+.owner-panel{display:none}
+.log{background:#222;padding:10px;margin-top:10px;border-radius:10px}
+.qr{text-align:center}
+.qr img{background:white;padding:10px;border-radius:10px;margin-top:10px;max-width:220px}
+</style>
+</head>
+<body>
+
+<header>
+VG auto service
+<a class="download-link" id="downloadBtn">Скачать</a>
+<div style="font-size:14px;margin-top:5px;opacity:0.8">ул. Жанажол 17</div>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h2>Отметка сотрудника</h2>
+<select id="employee"><option>Виктор</option><option>Алихан</option><option>Артур</option><option>Бауржан</option><option>Тимур</option><option>Максим</option></select>
+<button onclick="markAttendance('Пришёл')">Пришёл</button>
+<button onclick="markAttendance('Ушёл')">Ушёл</button>
+</div>
+
+<div class="card">
+<h2>Вход владельца</h2>
+<input type="text" id="login" placeholder="Логин">
+<input type="password" id="password" placeholder="Пароль">
+<button onclick="ownerLogin()">Войти</button>
+</div>
+
+<div class="card owner-panel" id="ownerPanel">
+<h2>Панель владельца</h2>
+<input type="text" id="newEmployee" placeholder="Имя сотрудника">
+<button onclick="addEmployee()">Добавить сотрудника</button>
+<select id="removeEmployee"><option>Виктор</option><option>Алихан</option><option>Артур</option><option>Бауржан</option><option>Тимур</option><option>Максим</option></select>
+<button onclick="removeEmployee()">Удалить сотрудника</button>
+<h3>Журнал отметок</h3>
+<div id="logs"></div>
+</div>
+
+<div class="card qr">
+<h2>QR код</h2>
+<img id="qrCode" src="https://api.qrserver.com/v1/create-qr-code/?size=250x250&amp;data=https%3A%2F%2Fglowing-bombolone-65f4ff.netlify.app%2F">
+<div id="siteLink">https://glowing-bombolone-65f4ff.netlify.app/</div>
+</div>
+
+</div>
+
+<script>
+const OWNER_LOGIN="maestro_boli";
+const OWNER_PASSWORD="350396g";
+
+let employees=JSON.parse(localStorage.getItem("employees"))||["Виктор","Алихан","Артур","Бауржан","Тимур","Максим"];
+let logs=JSON.parse(localStorage.getItem("logs"))||[];
+
+function saveData(){
+localStorage.setItem("employees",JSON.stringify(employees));
+localStorage.setItem("logs",JSON.stringify(logs));
+}
+
+function loadEmployees(){
+const employee=document.getElementById("employee");
+const remove=document.getElementById("removeEmployee");
+employee.innerHTML="";
+remove.innerHTML="";
+employees.forEach(emp=>{
+employee.innerHTML+=`<option>${emp}</option>`;
+remove.innerHTML+=`<option>${emp}</option>`;
+});
+}
+
+function markAttendance(status){
+const employee=document.getElementById("employee").value;
+const now=new Date();
+
+logs.push({
+employee,
+status,
+date:now.toLocaleDateString(),
+time:now.toLocaleTimeString()
+});
+
+saveData();
+renderLogs();
+alert(employee+" — "+status);
+}
+
+function ownerLogin(){
+const login=document.getElementById("login").value;
+const password=document.getElementById("password").value;
+
+if(login===OWNER_LOGIN && password===OWNER_PASSWORD){
+document.getElementById("ownerPanel").style.display="block";
+renderLogs();
+alert("Вход выполнен");
+}else{
+alert("Неверный логин или пароль");
+}
+}
+
+function addEmployee(){
+const name=document.getElementById("newEmployee").value.trim();
+if(name){
+employees.push(name);
+saveData();
+loadEmployees();
+}
+}
+
+function removeEmployee(){
+const selected=document.getElementById("removeEmployee").value;
+employees=employees.filter(e=>e!==selected);
+saveData();
+loadEmployees();
+}
+
+function renderLogs(){
+const logsDiv=document.getElementById("logs");
+logsDiv.innerHTML="";
+logs.slice().reverse().forEach(log=>{
+logsDiv.innerHTML+=`
+<div class="log">
+<b>${log.employee}</b><br>
+${log.status}<br>
+${log.date} ${log.time}
+</div>`;
+});
+}
+
+function generateQRCode(){
+const currentUrl=window.location.href;
+document.getElementById("qrCode").src=
+"https://api.qrserver.com/v1/create-qr-code/?size=250x250&data="+encodeURIComponent(currentUrl);
+document.getElementById("siteLink").innerHTML=currentUrl;
+}
+
+function createDownloadLink(){
+const html=document.documentElement.outerHTML;
+const blob=new Blob([html],{type:'text/html'});
+const url=URL.createObjectURL(blob);
+const btn=document.getElementById("downloadBtn");
+btn.href=url;
+btn.download="index.html";
+}
+
+loadEmployees();
+renderLogs();
+generateQRCode();
+createDownloadLink();
+</script></body></html>
